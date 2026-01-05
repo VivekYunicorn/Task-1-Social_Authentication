@@ -29,6 +29,11 @@ export default class User extends AuthFinder(BaseModel) {
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime | null
 
-  
+  @column()
+  public provider!: string | null
+
+  @column()
+  public provider_id!: string | null
+
 }
 

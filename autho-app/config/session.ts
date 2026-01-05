@@ -22,11 +22,11 @@ const sessionConfig = defineConfig({
    * Configuration for session cookie and the
    * cookie store
    */
-  cookie: {
+ cookie: {
     path: '/',
-    httpOnly: true,
-    secure: app.inProduction,
-    sameSite: 'lax',
+    httpOnly: false,     
+    sameSite: 'lax',    
+    secure: false,       
   },
 
   /**

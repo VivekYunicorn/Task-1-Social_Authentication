@@ -38,17 +38,25 @@ export default class AuthController {
   }
 
   // Check Logged In User
-  async me({ auth, response }: HttpContext) {
-    await auth.use('web').check()
-    return response.json({
-      message: 'You are logged in',
-      user: auth.use('web').user!,  // logged-in user full detail
-    })
-  }
+  // async me({ auth, response }: HttpContext) {
+  //   await auth.use('web').check()
+  //   return response.json({
+  //     message: 'You are logged in',
+  //     user: auth.use('web').user!,  // logged-in user full detail
+  //   })
+  // }
 
   // Logout
   async logout({ auth, response }: HttpContext) {
     await auth.use('web').logout()
     return response.json({ message: 'Logged out successfully' })
+  }
+
+  async me({auth,response}:HttpContext){
+    await auth.use('web').check()
+  if (auth.use('web').isAuthenticated) {
+    return response.json({ user: auth.use('web').user })
+  }
+  return response.status(401).json({ message: 'Unauthorized' })
   }
 }

@@ -7,7 +7,7 @@ interface User {
   id: number
   fullName: string
   email: string
-  isAdmin?: boolean | number | null  
+  isAdmin?: boolean | number | null
 }
 
 interface AdminUser extends User {
@@ -21,45 +21,43 @@ export default function Dashboard() {
   const [user, setUser] = useState<User | null>(null)
   const [allUsers, setAllUsers] = useState<AdminUser[]>([])
   const [loading, setLoading] = useState(true)
-  const [loadingUsers, setLoadingUsers] = useState(false) 
-  const [showUsers, setShowUsers] = useState(false)       
+  const [loadingUsers, setLoadingUsers] = useState(false)
+  const [showUsers, setShowUsers] = useState(false)
   const navigate = useNavigate()
 
-  useEffect(() => {
+ useEffect(() => {
+  const checkAuth = async () => {
     const token = localStorage.getItem('token')
     const storedUser = localStorage.getItem('user')
 
-    if (!token) {
-      navigate('/login')
-      return
-    }
-
-    if (storedUser) {
+    if (token && storedUser) {
       try {
         const parsed = JSON.parse(storedUser)
         setUser(parsed)
         setLoading(false)
-        console.log(user);
         return
       } catch (e) {
         localStorage.removeItem('user')
       }
     }
 
-    api.get('/me')
-      .then(res => {
-        const fetchedUser = res.data.user
-        setUser(fetchedUser)
-        localStorage.setItem('user', JSON.stringify(fetchedUser));
-        console.log(user)
-      })
-      .catch(() => {
-        localStorage.clear()
-        navigate('/login')
-      })
-      .finally(() => setLoading(false))
-  }, [navigate])
+    // Social login → 
+    try {
+      const res = await api.get('/me')  
 
+      setUser(res.data.user)
+      localStorage.setItem('user', JSON.stringify(res.data.user))
+    } catch (err: any) {
+      console.error('Auth failed:', err.response?.status)
+      localStorage.clear()
+      navigate('/login')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  checkAuth()
+}, [navigate])
 
   const fetchAllUsers = async () => {
     if (showUsers && allUsers.length > 0) {
@@ -70,8 +68,7 @@ export default function Dashboard() {
     setLoadingUsers(true)
     try {
       const res = await api.get('/admin/users')
-      console.log(res.data.data);
-      setAllUsers(res.data.data)   
+      setAllUsers(res.data.data)
       setShowUsers(true)
     } catch (err: any) {
       console.error("Failed to fetch users:", err)
@@ -83,8 +80,13 @@ export default function Dashboard() {
 
   const handleLogout = async () => {
     try {
-      await api.post('/logout')
+      // Session logout (backend session destroy)
+      await fetch('http://localhost:3333/logout', {
+        method: 'POST',
+        credentials: 'include',
+      })
     } catch (err) { }
+
     localStorage.clear()
     navigate('/login')
   }
@@ -99,15 +101,15 @@ export default function Dashboard() {
 
   if (!user) return null
 
-  const isAdmin = (user.isAdmin == 1 || user.isAdmin == true)
-  console.log(isAdmin);
-  console.log(user)
+  const isAdmin = (user.isAdmin == 1 || user.isAdmin === true)
+
   return (
     <div className="min-h-screen bg-gray-100 p-8">
       <div className="max-w-6xl mx-auto bg-white rounded-lg shadow-lg p-8">
         <div className="flex justify-between items-center mb-8">
           <h1 className="text-4xl font-bold text-gray-800">
-            Welcome back, {user.fullName}! {isAdmin && <span className="text-sm bg-purple-600 text-white px-3 py-1 rounded-full">Admin</span>}
+            Welcome back, {user.fullName}! 
+            {isAdmin && <span className="text-sm bg-purple-600 text-white px-3 py-1 rounded-full ml-3">Admin</span>}
           </h1>
           <button
             onClick={handleLogout}
@@ -120,7 +122,7 @@ export default function Dashboard() {
         <div className="bg-gray-50 p-6 rounded-lg mb-8">
           <p className="text-lg text-gray-700">Email: <span className="font-medium">{user.email}</span></p>
           <p className="mt-6 text-xl text-green-600 font-semibold">
-            You are successfully logged in! 🎉
+            You are successfully logged in! 
           </p>
         </div>
 
@@ -137,7 +139,7 @@ export default function Dashboard() {
           </div>
         )}
 
-        {/* Users List (Admin Only) */}
+        {/* Users List */}
         {showUsers && allUsers.length > 0 && (
           <div className="bg-white border border-gray-200 rounded-lg overflow-hidden">
             <h2 className="text-2xl font-bold bg-purple-100 p-4 text-purple-800">
@@ -154,8 +156,6 @@ export default function Dashboard() {
                   </tr>
                 </thead>
                 <tbody>
-
-
                   {allUsers.map((u) => (
                     <tr key={u.id} className="border-b hover:bg-gray-50">
                       <td className="px-6 py-4 text-sm">{u.id}</td>
